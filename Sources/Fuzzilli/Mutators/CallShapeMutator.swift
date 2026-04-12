@@ -70,11 +70,17 @@ public class CallShapeMutator: BaseInstructionMutator {
         let newOp: Operation
         switch instr.op.opcode {
         case .callFunction(let op):
-            let action = chooseUniform(from: growthActions(canGrow: canGrow, canShrink: op.numArguments > 0) + ["toSpread"])
+            var actions = growthActions(canGrow: canGrow, canShrink: op.numArguments > 0)
+            if op.numArguments > 0 || canGrow {
+                actions.append("toSpread")
+            }
+            let action = chooseUniform(from: actions)
             if action == "grow" {
                 arguments.append(b.randomJsVariable())
             } else if action == "shrink" {
                 arguments.removeLast()
+            } else if action == "toSpread" && arguments.isEmpty {
+                arguments.append(b.randomJsVariable())
             }
             let callee = inputs[0]
             inputs = [callee] + arguments
@@ -110,11 +116,17 @@ public class CallShapeMutator: BaseInstructionMutator {
             }
 
         case .construct(let op):
-            let action = chooseUniform(from: growthActions(canGrow: canGrow, canShrink: op.numArguments > 0) + ["toSpread"])
+            var actions = growthActions(canGrow: canGrow, canShrink: op.numArguments > 0)
+            if op.numArguments > 0 || canGrow {
+                actions.append("toSpread")
+            }
+            let action = chooseUniform(from: actions)
             if action == "grow" {
                 arguments.append(b.randomJsVariable())
             } else if action == "shrink" {
                 arguments.removeLast()
+            } else if action == "toSpread" && arguments.isEmpty {
+                arguments.append(b.randomJsVariable())
             }
             let constructor = inputs[0]
             inputs = [constructor] + arguments
@@ -148,11 +160,17 @@ public class CallShapeMutator: BaseInstructionMutator {
             }
 
         case .callMethod(let op):
-            let action = chooseUniform(from: growthActions(canGrow: canGrow, canShrink: op.numArguments > 0) + ["toSpread"])
+            var actions = growthActions(canGrow: canGrow, canShrink: op.numArguments > 0)
+            if op.numArguments > 0 || canGrow {
+                actions.append("toSpread")
+            }
+            let action = chooseUniform(from: actions)
             if action == "grow" {
                 arguments.append(b.randomJsVariable())
             } else if action == "shrink" {
                 arguments.removeLast()
+            } else if action == "toSpread" && arguments.isEmpty {
+                arguments.append(b.randomJsVariable())
             }
             let receiver = inputs[0]
             inputs = [receiver] + arguments
@@ -188,11 +206,17 @@ public class CallShapeMutator: BaseInstructionMutator {
             }
 
         case .callComputedMethod(let op):
-            let action = chooseUniform(from: growthActions(canGrow: canGrow, canShrink: op.numArguments > 0) + ["toSpread"])
+            var actions = growthActions(canGrow: canGrow, canShrink: op.numArguments > 0)
+            if op.numArguments > 0 || canGrow {
+                actions.append("toSpread")
+            }
+            let action = chooseUniform(from: actions)
             if action == "grow" {
                 arguments.append(b.randomJsVariable())
             } else if action == "shrink" {
                 arguments.removeLast()
+            } else if action == "toSpread" && arguments.isEmpty {
+                arguments.append(b.randomJsVariable())
             }
             let receiver = inputs[0]
             let key = inputs[1]
@@ -246,7 +270,9 @@ public class CallShapeMutator: BaseInstructionMutator {
     }
 
     private func spreads(for numArguments: Int) -> [Bool] {
-        guard numArguments > 0 else { return [] }
+        guard numArguments > 0 else {
+            fatalError("Spread operations require at least one argument")
+        }
         return normalized((0..<numArguments).map { _ in Bool.random() })
     }
 

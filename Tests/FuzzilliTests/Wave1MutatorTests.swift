@@ -24,25 +24,20 @@ class Wave1MutatorTests: XCTestCase {
         let arg = b.loadInt(13)
         b.callFunction(callee, withArgs: [arg])
         let program = b.finalize()
-        let callInstr = program.code.last!
-
         let mutator = CallShapeMutator()
-        mutator.beginMutation(of: program)
 
         var sawShapeChange = false
         for _ in 0..<50 {
-            let mb = fuzzer.makeBuilder()
-            mb.adopting {
-                mutator.mutate(callInstr, mb)
+            guard let mutated = mutator.mutate(program, for: fuzzer) else {
+                continue
             }
-            let mutated = mb.finalize()
             XCTAssertTrue(mutated.code.isStaticallyValid())
-            let mutatedInstr = mutated.code[0]
+            let mutatedInstr = mutated.code[mutated.code.count - 1]
             switch mutatedInstr.op.opcode {
             case .callFunctionWithSpread(_):
                 sawShapeChange = true
             case .callFunction(_):
-                sawShapeChange = sawShapeChange || (mutatedInstr.numInputs != callInstr.numInputs)
+                sawShapeChange = sawShapeChange || (mutatedInstr.numInputs != 2)
             default:
                 break
             }
@@ -62,19 +57,15 @@ class Wave1MutatorTests: XCTestCase {
         let callee = b.createNamedVariable(forBuiltin: "Object")
         b.callFunction(callee, withArgs: [])
         let program = b.finalize()
-        let callInstr = program.code.last!
 
         let mutator = CallShapeMutator()
-        mutator.beginMutation(of: program)
 
         for _ in 0..<20 {
-            let mb = fuzzer.makeBuilder()
-            mb.adopting {
-                mutator.mutate(callInstr, mb)
+            guard let mutated = mutator.mutate(program, for: fuzzer) else {
+                continue
             }
-            let mutated = mb.finalize()
             XCTAssertTrue(mutated.code.isStaticallyValid())
-            let mutatedInstr = mutated.code[0]
+            let mutatedInstr = mutated.code[mutated.code.count - 1]
             switch mutatedInstr.op.opcode {
             case .callFunction(let op):
                 XCTAssertLessThanOrEqual(op.numArguments, 0)
@@ -93,19 +84,14 @@ class Wave1MutatorTests: XCTestCase {
         let arg = b.loadInt(7)
         b.callFunction(callee, withArgs: [arg])
         let program = b.finalize()
-        let callInstr = program.code.last!
 
         let mutator = ReceiverMutator()
-        mutator.beginMutation(of: program)
-
-        let mb = fuzzer.makeBuilder()
-        mb.adopting {
-            mutator.mutate(callInstr, mb)
+        guard let mutated = mutator.mutate(program, for: fuzzer) else {
+            XCTFail("Mutation unexpectedly failed")
+            return
         }
-        let mutated = mb.finalize()
         XCTAssertTrue(mutated.code.isStaticallyValid())
-        XCTAssertEqual(mutated.code.count, 1)
-        switch mutated.code[0].op.opcode {
+        switch mutated.code[mutated.code.count - 1].op.opcode {
         case .callMethod(_):
             break
         default:
