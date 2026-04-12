@@ -56,9 +56,10 @@ public let v8Profile = Profile(
     ],
 
     additionalCodeGenerators: [
-        (ForceJITCompilationThroughLoopGenerator, 5),
-        (ForceTurboFanCompilationGenerator, 5),
-        (ForceMaglevCompilationGenerator, 5),
+        (ForceJITCompilationThroughLoopGenerator, 3),
+        (ForceTurboFanCompilationGenerator, 2),
+        (ForceMaglevCompilationGenerator, 8),
+        (MaglevPhiGraphGenerator, 4),
         (ForceOsrGenerator, 5),
         (TurbofanVerifyTypeGenerator, 10),
 

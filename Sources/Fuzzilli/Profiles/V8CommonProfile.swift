@@ -167,6 +167,71 @@ public let ForceTurboFanCompilationGenerator = forceCompilationGenerator(
 public let ForceMaglevCompilationGenerator = forceCompilationGenerator(
     "ForceMaglevCompilationGenerator", optimizeName: "OptimizeMaglevOnNextCall")
 
+public let MaglevPhiGraphGenerator = CodeGenerator("MaglevPhiGraphGenerator") { b in
+    let leftObj = b.createObject(with: ["x": b.loadInt(Int64.random(in: -128...128))])
+    let rightObj = b.createObject(with: ["x": b.loadInt(Int64.random(in: -128...128))])
+    let arrayValues = (0..<4).map { _ in Int64.random(in: -256...256) }
+    let arraySource = b.createIntArray(with: arrayValues)
+
+    let producer = b.buildPlainFunction(with: .parameters(n: 1)) { args in
+        b.buildIfElse(args[0], ifBody: {
+            b.doReturn(b.getProperty("x", of: leftObj))
+        }, elseBody: {
+            b.doReturn(b.getElement(Int64.random(in: 0...3), of: arraySource))
+        })
+    }
+
+    let merge = b.buildPlainFunction(with: .parameters(n: 3)) { args in
+        b.buildIfElse(args[2], ifBody: {
+            b.doReturn(args[0])
+        }, elseBody: {
+            b.doReturn(args[1])
+        })
+    }
+
+    let sink = b.buildPlainFunction(with: .parameters(n: 1)) { args in
+        let plusOne = b.binary(args[0], b.loadInt(1), with: .Add)
+        let scaled = b.binary(plusOne, b.loadInt(2), with: .Mul)
+        b.doReturn(scaled)
+    }
+
+    b.eval("%PrepareFunctionForOptimization(%@)", with: [merge])
+    b.eval("%PrepareFunctionForOptimization(%@)", with: [sink])
+
+    for _ in 0..<3 {
+        let c1 = b.compare(
+            b.loadInt(Int64.random(in: 0...10)), with: b.loadInt(Int64.random(in: 0...10)),
+            using: .lessThan)
+        let c2 = b.compare(
+            b.loadInt(Int64.random(in: 0...10)), with: b.loadInt(Int64.random(in: 0...10)),
+            using: .lessThan)
+        let v1 = b.callFunction(producer, withArgs: [c1], guard: true)
+        let v2 = b.callFunction(producer, withArgs: [c2], guard: true)
+        let phiCond = b.compare(
+            b.loadInt(Int64.random(in: 0...10)), with: b.loadInt(Int64.random(in: 0...10)),
+            using: .lessThan)
+        let merged = b.callFunction(merge, withArgs: [v1, v2, phiCond], guard: true)
+        _ = b.callFunction(sink, withArgs: [merged], guard: true)
+    }
+
+    b.eval("%OptimizeMaglevOnNextCall(%@)", with: [merge])
+    b.eval("%OptimizeMaglevOnNextCall(%@)", with: [sink])
+
+    let finalCondA = b.compare(
+        b.loadInt(Int64.random(in: 0...10)), with: b.loadInt(Int64.random(in: 0...10)),
+        using: .lessThan)
+    let finalCondB = b.compare(
+        b.loadInt(Int64.random(in: 0...10)), with: b.loadInt(Int64.random(in: 0...10)),
+        using: .lessThan)
+    let finalV1 = b.callFunction(producer, withArgs: [finalCondA], guard: true)
+    let finalV2 = b.callFunction(producer, withArgs: [finalCondB], guard: true)
+    let finalPhiCond = b.compare(
+        b.loadInt(Int64.random(in: 0...10)), with: b.loadInt(Int64.random(in: 0...10)),
+        using: .lessThan)
+    let finalMerged = b.callFunction(merge, withArgs: [finalV1, finalV2, finalPhiCond], guard: true)
+    _ = b.callFunction(sink, withArgs: [finalMerged], guard: true)
+}
+
 // Create a loop and force OSR in one of the iterations.
 public let ForceOsrGenerator = CodeGenerator(
     "ForceOsrGenerator",
@@ -1166,7 +1231,7 @@ public func v8ProcessArgs(randomize: Bool, forSandbox: Bool) -> [String] {
     if probability(0.1) {
         args.append("--stress-ic")
     }
-    if probability(0.1) {
+    if !args.contains("--no-maglev") && probability(0.2) {
         args.append("--optimize-on-next-call-optimizes-to-maglev")
     }
 
