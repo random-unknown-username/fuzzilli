@@ -42,7 +42,7 @@ public class ReceiverMutator: BaseInstructionMutator {
     public override func mutate(_ instr: Instruction, _ b: ProgramBuilder) {
         var inouts = b.adopt(instr.inouts)
         let outputsAndInnerOutputs = Array(inouts[instr.numInputs...])
-        let fixedArityMutationAllowed = b.hasVisibleJsVariables
+        let canGrowInputs = b.hasVisibleJsVariables
             && currentProgramSize < maxProgramSizeForAdditionalInputs
 
         let newOp: Operation
@@ -62,7 +62,7 @@ public class ReceiverMutator: BaseInstructionMutator {
 
         case .callMethod(let op):
             let methodMutationAction = chooseUniform(
-                from: fixedArityMutationAllowed ? ["toComputed", "rebindReceiver"] : ["rebindReceiver"])
+                from: canGrowInputs ? ["toComputed", "rebindReceiver"] : ["rebindReceiver"])
             let args = Array(inouts[1..<instr.numInputs])
             var receiver = inouts[0]
             if b.hasVisibleJsVariables {
