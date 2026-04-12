@@ -78,6 +78,8 @@ A number of mutations can then be performed on these programs:
 * [CodeGenMutator](Sources/Fuzzilli/Mutators/CodeGenMutator.swift): generates code and inserts it somewhere in the mutated program. Code is generated either by running a [code generator](Sources/Fuzzilli/CodeGen/CodeGenerators.swift) or by copying some instructions from another program in the corpus (splicing).
 * [CombineMutator](Sources/Fuzzilli/Mutators/CombineMutator.swift): inserts a program from the corpus into a random position in the mutated program.
 * [OperationMutator](Sources/Fuzzilli/Mutators/OperationMutator.swift): mutates the parameters of operations, for example replacing an integer constant with a different one.
+* [CallShapeMutator](Sources/Fuzzilli/Mutators/CallShapeMutator.swift): mutates argument and spread shape of function/method/constructor calls through local rewrites.
+* [ReceiverMutator](Sources/Fuzzilli/Mutators/ReceiverMutator.swift): mutates receiver/method call forms, for example plain calls to method calls and named to computed method calls.
 * and more...
 
 A much more thorough discussion of how Fuzzilli works can be found [here](Docs/HowFuzzilliWorks.md).
