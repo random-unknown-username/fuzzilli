@@ -167,6 +167,8 @@ public let ForceTurboFanCompilationGenerator = forceCompilationGenerator(
 public let ForceMaglevCompilationGenerator = forceCompilationGenerator(
     "ForceMaglevCompilationGenerator", optimizeName: "OptimizeMaglevOnNextCall")
 
+/// Builds Maglev-optimized control/data-flow with repeated branch merges (phi-heavy SSA shape)
+/// and mixed data sources (object property and array element paths) to target deeper Maglev IR.
 public let MaglevPhiGraphGenerator = CodeGenerator("MaglevPhiGraphGenerator") { b in
     let leftObj = b.createObject(with: ["x": b.loadInt(Int64.random(in: -128...128))])
     let rightObj = b.createObject(with: ["x": b.loadInt(Int64.random(in: -128...128))])
