@@ -77,7 +77,7 @@ class Wave1MutatorTests: XCTestCase {
         }
     }
 
-    func testReceiverMutatorRewritesPlainCallIntoMethodCall() {
+    func testReceiverMutatorConvertsPlainCallToMethodCall() {
         let fuzzer = makeMockFuzzer(config: Configuration(logLevel: .error))
         let b = fuzzer.makeBuilder()
         let callee = b.createNamedVariable(forBuiltin: "Object")
