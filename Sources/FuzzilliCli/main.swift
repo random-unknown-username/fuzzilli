@@ -50,7 +50,7 @@ if args["-h"] != nil || args["--help"] != nil || args.numPositionalArguments != 
             --consecutiveMutations=n     : Perform this many consecutive mutations on each sample (default: 5).
             --minimizationLimit=p        : When minimizing interesting programs, keep at least this percentage of the original instructions
                                            regardless of whether they are needed to trigger the interesting behaviour or not.
-                                           See Minimizer.swift for an overview of this feature (default: 0.0).
+                                           See Minimizer.swift for an overview of this feature (default: 0.2).
             --storagePath=path           : Path at which to store output files (crashes, corpus, etc.) to.
             --resume                     : If storage path exists, import the programs from the corpus/ subdirectory
             --overwrite                  : If storage path exists, delete all data in it and start a fresh fuzzing session
@@ -142,7 +142,7 @@ let minCorpusSize = args.int(for: "--minCorpusSize") ?? 1000
 let maxCorpusSize = args.int(for: "--maxCorpusSize") ?? Int.max
 let markovDropoutRate = args.double(for: "--markovDropoutRate") ?? 0.10
 let consecutiveMutations = args.int(for: "--consecutiveMutations") ?? 5
-let minimizationLimit = args.double(for: "--minimizationLimit") ?? 0.0
+let minimizationLimit = args.double(for: "--minimizationLimit") ?? 0.2
 let storagePath = args["--storagePath"]
 var resume = args.has("--resume")
 let overwrite = args.has("--overwrite")
