@@ -66,6 +66,15 @@ public struct Configuration {
     /// See Minimizer.swift for the exact algorithm used to implement this.
     public let minimizationLimit: Double
 
+    /// Minimum coverage (0.0 - 1.0) required before switching from corpus generation to mutation fuzzing.
+    public let mutationPhaseMinCoverage: Double
+
+    /// Lower bound for the fraction of local interesting samples that should be minimized.
+    public let localInterestingSamplesMinimizationMinRate: Double
+
+    /// Upper bound for the fraction of local interesting samples that should be minimized.
+    public let localInterestingSamplesMinimizationMaxRate: Double
+
     /// When receiving programs from another node during distributed fuzzing, discard this percentage of samples.
     ///
     /// Dropout can provide a way to make multiple instances less "similar" to each
@@ -113,6 +122,9 @@ public struct Configuration {
         logLevel: LogLevel = .info,
         startupTests: [(String, ExpectedStartupTestResult)] = [],
         minimizationLimit: Double = 0.0,
+        mutationPhaseMinCoverage: Double = 0.10,
+        localInterestingSamplesMinimizationMinRate: Double = 0.20,
+        localInterestingSamplesMinimizationMaxRate: Double = 0.30,
         dropoutRate: Double = 0,
         collectRuntimeTypes: Bool = false,
         enableDiagnostics: Bool = false,
@@ -131,6 +143,11 @@ public struct Configuration {
         self.startupTests = startupTests
         self.dropoutRate = dropoutRate
         self.minimizationLimit = minimizationLimit
+        self.mutationPhaseMinCoverage = min(max(mutationPhaseMinCoverage, 0.0), 1.0)
+        self.localInterestingSamplesMinimizationMinRate = min(
+            max(localInterestingSamplesMinimizationMinRate, 0.0), 1.0)
+        self.localInterestingSamplesMinimizationMaxRate = min(
+            max(localInterestingSamplesMinimizationMaxRate, 0.0), 1.0)
         self.enableDiagnostics = enableDiagnostics
         // If we have enabledDiagnostics we should also enable inspection.
         self.enableInspection = enableDiagnostics || enableInspection

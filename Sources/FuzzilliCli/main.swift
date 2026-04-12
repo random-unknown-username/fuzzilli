@@ -353,6 +353,8 @@ if profile.isDifferential && storagePath == nil {
 
 // Initialize the logger such that we can print to the screen.
 let logger = Logger(withLabel: "Cli")
+let shouldApplyV8Retuning = Set(["v8", "v8Sandbox", "v8Dumpling", "v8holefuzzing"]).contains(
+    profileName ?? "")
 
 ///
 /// Chose the code generator weights.
@@ -365,6 +367,43 @@ if swarmTesting {
 
 let disableCodeGenerators = Set(profile.disabledCodeGenerators)
 let additionalCodeGenerators = profile.additionalCodeGenerators
+
+func retunedV8GeneratorWeight(for name: String, baseWeight: Int) -> Int {
+    guard shouldApplyV8Retuning else { return baseWeight }
+
+    var multiplier = 1.0
+
+    // De-prioritize already-saturated, low-depth churn.
+    let downweighted = Set([
+        "FunctionCallGenerator", "MethodCallGenerator", "BinaryOperationGenerator",
+        "ReassignmentGenerator", "NumberComputationGenerator", "PropertyRetrievalGenerator",
+        "ElementRetrievalGenerator",
+    ])
+    if downweighted.contains(name) {
+        multiplier *= 0.7
+    }
+
+    // Prioritize deeper structural/dataflow and newer subsystems.
+    let upweighted = Set([
+        "PrivatePropertyRetrievalGenerator", "PrivatePropertyAssignmentGenerator",
+        "PrivatePropertyUpdateGenerator", "PrivateMethodCallGenerator",
+        "SuperPropertyRetrievalGenerator", "SuperPropertyAssignmentGenerator",
+        "ComputedSuperPropertyRetrievalGenerator", "ComputedSuperPropertyAssignmentGenerator",
+        "TypedArrayFromBufferGenerator", "DataViewFromBufferGenerator",
+        "ResizableArrayBufferGenerator", "GrowableSharedArrayBufferGenerator",
+        "FastToSlowPropertiesGenerator", "PrototypeOverwriteGenerator", "ObjectHierarchyGenerator",
+        "ConstructWithDifferentNewTargetGenerator", "MethodCallWithDifferentThisGenerator",
+    ])
+    if upweighted.contains(name) {
+        multiplier *= 1.35
+    }
+
+    if name.contains("Maglev") {
+        multiplier *= 1.5
+    }
+
+    return max(1, Int((Double(baseWeight) * multiplier).rounded()))
+}
 
 let codeGeneratorsToUse =
     if enableWasm {
@@ -389,6 +428,8 @@ for (generator, var weight) in (additionalCodeGenerators + standardCodeGenerator
     if swarmTesting {
         weight = Int.random(in: 1...30)
         logger.info(String(format: "%6d | \(generator.name)", weight))
+    } else {
+        weight = retunedV8GeneratorWeight(for: generator.name, baseWeight: weight)
     }
 
     codeGenerators.append(generator, withWeight: weight)
@@ -459,7 +500,7 @@ func makeFuzzer(with configuration: Configuration) -> Fuzzer {
 
     /// The mutation fuzzer responsible for mutating programs from the corpus and evaluating the outcome.
     let disabledMutators = Set(profile.disabledMutators)
-    var mutators = WeightedList([
+    let defaultMutators: [(Mutator, Int)] = [
         (ExplorationMutator(), 3),
         (CodeGenMutator(), 2),
         (SpliceMutator(), 2),
@@ -474,7 +515,20 @@ func makeFuzzer(with configuration: Configuration) -> Fuzzer {
         (CombineMutator(), 1),
         // Include this once it does more than just remove unneeded try-catch
         // (FixupMutator()),                   1),
-    ])
+    ]
+    let retunedV8Mutators: [(Mutator, Int)] = [
+        (ExplorationMutator(), 4),
+        (CodeGenMutator(), 3),
+        (SpliceMutator(), 1),
+        (ProbingMutator(), 1),
+        (InputMutator(typeAwareness: .loose), 1),
+        (InputMutator(typeAwareness: .aware), 2),
+        (CallShapeMutator(), 2),
+        (ReceiverMutator(), 2),
+        (OperationMutator(), 2),
+        (CombineMutator(), 1),
+    ]
+    var mutators = WeightedList(shouldApplyV8Retuning ? retunedV8Mutators : defaultMutators)
     let mutatorsSet = Set(mutators.map { $0.name })
     if !disabledMutators.isSubset(of: mutatorsSet) {
         configError(

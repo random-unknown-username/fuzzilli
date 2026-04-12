@@ -168,6 +168,8 @@ public class Fuzzer {
     /// State management.
     private var iterations = 0
     private var iterationOfLastInterestingSample = 0
+    private var localInterestingSamplesSeen = 0
+    private var localInterestingSamplesMinimized = 0
 
     /// Currently active corpus import job, if any.
     private var currentCorpusImportJob = CorpusImportJob(corpus: [], mode: .full)
@@ -175,6 +177,31 @@ public class Fuzzer {
     private var iterationsSinceLastInterestingProgram: Int {
         assert(iterations >= iterationOfLastInterestingSample)
         return iterations - iterationOfLastInterestingSample
+    }
+
+    private var localInterestingMinimizationRate: Double {
+        guard localInterestingSamplesSeen > 0 else { return 0.0 }
+        return Double(localInterestingSamplesMinimized) / Double(localInterestingSamplesSeen)
+    }
+
+    private func shouldMinimizeLocalInterestingSample() -> Bool {
+        let minRate = min(
+            config.localInterestingSamplesMinimizationMinRate,
+            config.localInterestingSamplesMinimizationMaxRate)
+        let maxRate = max(
+            config.localInterestingSamplesMinimizationMinRate,
+            config.localInterestingSamplesMinimizationMaxRate)
+
+        let currentRate = localInterestingMinimizationRate
+        if currentRate < minRate {
+            return true
+        }
+        if currentRate > maxRate {
+            return false
+        }
+
+        let targetRate = (minRate + maxRate) / 2.0
+        return probability(targetRate)
     }
 
     /// Fuzzer instances can be looked up from a dispatch queue through this key. See below.
@@ -819,7 +846,18 @@ public class Fuzzer {
             }
         }
 
-        if !origin.requiresMinimization() {
+        let shouldMinimize: Bool = {
+            guard origin.requiresMinimization() else { return false }
+            guard origin == .local else { return true }
+            localInterestingSamplesSeen += 1
+            let decision = shouldMinimizeLocalInterestingSample()
+            if decision {
+                localInterestingSamplesMinimized += 1
+            }
+            return decision
+        }()
+
+        if !shouldMinimize {
             finishProcessing(program)
         } else {
             // Minimization should be performed as part of the fuzzing dispatch group. This way, the next fuzzing iteration
@@ -1069,7 +1107,9 @@ public class Fuzzer {
             // iterations. The rough order of magnitude of N has been determined experimentally: run two instances with
             // different values (e.g. 10 and 100) for roughly the same number of iterations (approximately until both
             // have finished the initial corpus generation), then compare the corpus size and coverage.
-            if iterationsSinceLastInterestingProgram > 100 {
+            if iterationsSinceLastInterestingProgram > 100
+                && evaluator.currentScore >= config.mutationPhaseMinCoverage
+            {
                 guard !corpus.isEmpty else {
                     logger.fatal(
                         "Initial corpus generation failed, corpus is still empty. Is the evaluator working correctly?"
@@ -1079,6 +1119,13 @@ public class Fuzzer {
                     "Initial corpus generation finished. Corpus now contains \(corpus.size) elements"
                 )
                 changeState(to: .fuzzing)
+            } else if iterationsSinceLastInterestingProgram > 100
+                && iterationsSinceLastInterestingProgram % 2000 == 0
+            {
+                logger.info(
+                    "Coverage gate for mutation phase not reached yet: "
+                        + "\(String(format: "%.2f", evaluator.currentScore * 100))%"
+                        + " / \(String(format: "%.2f", config.mutationPhaseMinCoverage * 100))%")
             }
 
         case .fuzzing:
