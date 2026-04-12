@@ -271,7 +271,8 @@ public class CallShapeMutator: BaseInstructionMutator {
 
     private func spreads(for numArguments: Int) -> [Bool] {
         guard numArguments > 0 else {
-            fatalError("Spread operations require at least one argument")
+            fatalError(
+                "Internal error: spreads() called with numArguments <= 0, which violates the invariant that spread operations require at least one argument.")
         }
         return normalized((0..<numArguments).map { _ in Bool.random() })
     }

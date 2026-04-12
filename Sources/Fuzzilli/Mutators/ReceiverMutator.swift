@@ -61,14 +61,15 @@ public class ReceiverMutator: BaseInstructionMutator {
             newOp = CallMethod(methodName: methodName, numArguments: op.numArguments, isGuarded: op.isGuarded)
 
         case .callMethod(let op):
-            let action = chooseUniform(from: fixedArityMutationAllowed ? ["toComputed", "rebindReceiver"] : ["rebindReceiver"])
+            let methodMutationAction = chooseUniform(
+                from: fixedArityMutationAllowed ? ["toComputed", "rebindReceiver"] : ["rebindReceiver"])
             let args = Array(inouts[1..<instr.numInputs])
             var receiver = inouts[0]
             if b.hasVisibleJsVariables {
                 receiver = b.randomJsVariable()
             }
 
-            if action == "toComputed" {
+            if methodMutationAction == "toComputed" {
                 let key = b.randomJsVariable()
                 inouts = [receiver, key] + args + outputsAndInnerOutputs
                 newOp = CallComputedMethod(numArguments: op.numArguments, isGuarded: op.isGuarded)
@@ -79,10 +80,10 @@ public class ReceiverMutator: BaseInstructionMutator {
             }
 
         case .callComputedMethod(let op):
-            let action = chooseUniform(from: ["toNamedMethod", "rebindReceiver"])
+            let callFormAction = chooseUniform(from: ["toNamedMethod", "rebindReceiver"])
             let receiver = b.hasVisibleJsVariables ? b.randomJsVariable() : inouts[0]
             let args = Array(inouts[2..<instr.numInputs])
-            if action == "toNamedMethod" {
+            if callFormAction == "toNamedMethod" {
                 let methodName = b.type(of: receiver).randomMethod() ?? b.randomMethodName()
                 inouts = [receiver] + args + outputsAndInnerOutputs
                 newOp = CallMethod(methodName: methodName, numArguments: op.numArguments, isGuarded: op.isGuarded)
