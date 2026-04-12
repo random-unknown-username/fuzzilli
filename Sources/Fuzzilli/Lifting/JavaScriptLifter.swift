@@ -1118,12 +1118,6 @@ public class JavaScriptLifter: Lifter {
                     w.emit("\(EXPR);")
                 }
 
-            case .prepareFunctionForOptimization:
-                w.emit("%PrepareFunctionForOptimization(\(input(0)));")
-
-            case .optimizeMaglevOnNextCall:
-                w.emit("%OptimizeMaglevOnNextCall(\(input(0)));")
-
             case .explore(let op):
                 let EXPLORE = JavaScriptExploreLifting.exploreFunc
                 let ID = op.id

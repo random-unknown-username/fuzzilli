@@ -363,6 +363,4 @@ enum Opcode {
     case endClassComputedGetter(EndClassComputedGetter)
     case beginClassComputedSetter(BeginClassComputedSetter)
     case endClassComputedSetter(EndClassComputedSetter)
-    case prepareFunctionForOptimization(PrepareFunctionForOptimization)
-    case optimizeMaglevOnNextCall(OptimizeMaglevOnNextCall)
 }

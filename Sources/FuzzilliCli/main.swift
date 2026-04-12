@@ -466,7 +466,6 @@ func makeFuzzer(with configuration: Configuration) -> Fuzzer {
         (ProbingMutator(), 2),
         (InputMutator(typeAwareness: .loose), 2),
         (InputMutator(typeAwareness: .aware), 1),
-        (MaglevPreparationMutator(), 1),
         (CallShapeMutator(), 1),
         (ReceiverMutator(), 1),
         // Can be enabled for experimental use, ConcatMutator is a limited version of CombineMutator

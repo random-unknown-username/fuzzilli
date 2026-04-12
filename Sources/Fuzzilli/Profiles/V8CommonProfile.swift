@@ -148,18 +148,15 @@ private func forceCompilationGenerator(_ generatorName: String, optimizeName: St
 
         let guardCalls = probability(0.5)
 
-        b.prepareFunctionForOptimization(f)
-
         b.callFunction(f, withArgs: args1, guard: guardCalls)
+
+        b.eval("%PrepareFunctionForOptimization(%@)", with: [f])
+
         b.callFunction(f, withArgs: args2, guard: guardCalls)
-
-        if optimizeName == "OptimizeMaglevOnNextCall" {
-            b.optimizeMaglevOnNextCall(f)
-        } else {
-            b.eval("%\(optimizeName)(%@)", with: [f])
-        }
-
         b.callFunction(f, withArgs: args3, guard: guardCalls)
+
+        b.eval("%\(optimizeName)(%@)", with: [f])
+
         b.callFunction(f, withArgs: args4, guard: guardCalls)
     }
 }
@@ -169,19 +166,6 @@ public let ForceTurboFanCompilationGenerator = forceCompilationGenerator(
 
 public let ForceMaglevCompilationGenerator = forceCompilationGenerator(
     "ForceMaglevCompilationGenerator", optimizeName: "OptimizeMaglevOnNextCall")
-
-public let MaglevDeoptGenerator = CodeGenerator(
-    "MaglevDeoptGenerator", inputs: .required(.function())
-) { b, f in
-    let warmupArgs = b.randomArguments(forCalling: f)
-    let optimizedArgs = b.randomArguments(forCalling: f)
-
-    b.prepareFunctionForOptimization(f)
-    b.callFunction(f, withArgs: warmupArgs, guard: true)
-    b.optimizeMaglevOnNextCall(f)
-    b.callFunction(f, withArgs: optimizedArgs, guard: true)
-    b.eval("%DeoptimizeNow();")
-}
 
 // Create a loop and force OSR in one of the iterations.
 public let ForceOsrGenerator = CodeGenerator(
@@ -997,9 +981,6 @@ public func v8ProcessArgs(randomize: Bool, forSandbox: Bool) -> [String] {
     if probability(0.1) {
         args.append("--no-maglev")
     }
-    if !args.contains("--no-maglev") && probability(0.1) {
-        args.append("--maglev-as-top-tier")
-    }
 
     if probability(0.1) {
         args.append("--no-sparkplug")
@@ -1185,7 +1166,7 @@ public func v8ProcessArgs(randomize: Bool, forSandbox: Bool) -> [String] {
     if probability(0.1) {
         args.append("--stress-ic")
     }
-    if !args.contains("--no-maglev") && probability(0.35) {
+    if probability(0.1) {
         args.append("--optimize-on-next-call-optimizes-to-maglev")
     }
 
