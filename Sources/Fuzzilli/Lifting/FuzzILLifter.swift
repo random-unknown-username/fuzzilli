@@ -567,6 +567,12 @@ public class FuzzILLifter: Lifter {
                 w.emit("Eval '\(op.code)', [\(args)]")
             }
 
+        case .prepareFunctionForOptimization:
+            w.emit("PrepareFunctionForOptimization \(input(0))")
+
+        case .optimizeMaglevOnNextCall:
+            w.emit("OptimizeMaglevOnNextCall \(input(0))")
+
         case .explore:
             let arguments = instr.inputs.suffix(from: 1).map(lift).joined(separator: ", ")
             w.emit("Explore \(instr.input(0)), [\(arguments)]")

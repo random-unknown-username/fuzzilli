@@ -1002,6 +1002,16 @@ extension Instruction: ProtobufConvertible {
                     $0.code = op.code
                     $0.hasOutput_p = op.hasOutput
                 }
+            case .prepareFunctionForOptimization:
+                $0.eval = Fuzzilli_Protobuf_Eval.with {
+                    $0.code = "%PrepareFunctionForOptimization(%@)"
+                    $0.hasOutput_p = false
+                }
+            case .optimizeMaglevOnNextCall:
+                $0.eval = Fuzzilli_Protobuf_Eval.with {
+                    $0.code = "%OptimizeMaglevOnNextCall(%@)"
+                    $0.hasOutput_p = false
+                }
             case .callSuperConstructor:
                 $0.callSuperConstructor = Fuzzilli_Protobuf_CallSuperConstructor()
             case .callSuperMethod(let op):
@@ -2253,7 +2263,15 @@ extension Instruction: ProtobufConvertible {
             op = CreateNamedAsyncDisposableVariable(p.variableName)
         case .eval(let p):
             let numArguments = inouts.count - (p.hasOutput_p ? 1 : 0)
-            op = Eval(p.code, numArguments: numArguments, hasOutput: p.hasOutput_p)
+            if !p.hasOutput_p && numArguments == 1 && p.code == "%PrepareFunctionForOptimization(%@)" {
+                op = PrepareFunctionForOptimization()
+            } else if !p.hasOutput_p && numArguments == 1
+                && p.code == "%OptimizeMaglevOnNextCall(%@)"
+            {
+                op = OptimizeMaglevOnNextCall()
+            } else {
+                op = Eval(p.code, numArguments: numArguments, hasOutput: p.hasOutput_p)
+            }
         case .callSuperConstructor:
             op = CallSuperConstructor(numArguments: inouts.count)
         case .callSuperMethod(let p):

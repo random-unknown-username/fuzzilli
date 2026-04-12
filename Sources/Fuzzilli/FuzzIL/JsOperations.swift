@@ -1940,6 +1940,22 @@ final class Eval: JsOperation {
     }
 }
 
+final class PrepareFunctionForOptimization: JsOperation {
+    override var opcode: Opcode { .prepareFunctionForOptimization(self) }
+
+    init() {
+        super.init(numInputs: 1)
+    }
+}
+
+final class OptimizeMaglevOnNextCall: JsOperation {
+    override var opcode: Opcode { .optimizeMaglevOnNextCall(self) }
+
+    init() {
+        super.init(numInputs: 1)
+    }
+}
+
 final class BeginWith: JsOperation {
     override var opcode: Opcode { .beginWith(self) }
 

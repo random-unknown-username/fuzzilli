@@ -2072,6 +2072,9 @@ public struct JSTyper: Analyzer {
                 set(instr.output, .jsAnything)
             }
 
+        case .prepareFunctionForOptimization, .optimizeMaglevOnNextCall:
+            break
+
         case .fixup:
             // As Fixup operations may change the action that they perform at runtime, we cannot statically know the output type.
             if instr.hasOneOutput {
